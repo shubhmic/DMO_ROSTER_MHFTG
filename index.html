@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DMO duty roster</title>
+<meta name="claude:search" content="A duty roster planner for a small team of medical officers who share a daily duty, in soft lavender and white. Enter names, leave dates and holidays, upload a roster photo, Excel or text, and it generates the next week's roster with fair Sunday and holiday rotation and spaced gaps between duties. Includes swaps, a monthly and yearly calendar with notes on any date, and a holiday duty history. Similar to a shift scheduler or rota maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5ff,#14112b);--bg2:light-dark(#efebff,#1b1640);--panel:light-dark(#fff,#1e1a3d);--ink:light-dark(#2b2745,#ece9ff);--head:light-dark(#16122e,#fff);--mute:light-dark(#77739a,#a7a2cc);--line:light-dark(#ebe7fb,#2f2a58);--band:light-dark(#fff,#1a1638);--pri:light-dark(#6c4ef2,#a593ff);--pri2:light-dark(#a48cff,#7a62f0);--pris:light-dark(#f0ecff,#2b2560);--acc:light-dark(#c2459a,#f08cc8);--accs:light-dark(#fcedf7,#3a1d40);--ok:light-dark(#2f8a63,#6fd6a6);--oks:light-dark(#e7f6ee,#16352a);--soft:light-dark(#f8f6ff,#242050);--sh:0 6px 24px light-dark(#6c4ef214,#0006)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip;background-image:linear-gradient(180deg,var(--bg2),var(--bg) 600px)}
+h1,h2,h3{font-family:Roboto,system-ui,sans-serif;font-weight:700;line-height:1.15;margin:0;color:var(--head)}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+button.pri{background:linear-gradient(120deg,var(--pri),var(--pri2));border-color:transparent;color:#fff;box-shadow:0 6px 16px #6c4ef240}button.dark{background:var(--pris);color:var(--pri);border-color:transparent}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);width:100%}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:1100px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.logo{flex:none;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;display:grid;place-items:center;font:900 22px Roboto,sans-serif;box-shadow:0 6px 16px #6c4ef240}
+header h1{font-size:20px}
+#sync{display:block;font-size:13px;color:var(--mute)}
+nav{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 12px;scrollbar-width:none}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:8px 14px;font-weight:500;font-size:15px;border-radius:99px;background:var(--soft);scroll-snap-align:start;white-space:nowrap}
+nav a.on{color:#fff;background:linear-gradient(120deg,var(--pri),var(--pri2))}
+.hello{max-width:1100px;margin:0 auto;padding:22px 16px 0}
+.hello h2{font-size:clamp(28px,7vw,38px);font-weight:900}
+.hello p{color:var(--mute);margin:6px 0 16px;font-size:17px}
+.hero{border-radius:24px;padding:22px;background:linear-gradient(120deg,#6c4ef2,#9a84ff 70%,#b8a8ff);color:#fff;box-shadow:0 12px 32px #6c4ef240;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.hero small{display:block;letter-spacing:.02em;font-weight:500;opacity:.85;font-size:14px}
+.hero b{display:block;font:700 clamp(26px,7vw,34px)/1.15 Roboto,sans-serif;margin-top:4px}
+.hero .tag{background:#fff;color:#6c4ef2;border-radius:14px;padding:10px 16px;font-weight:700;white-space:nowrap;text-decoration:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;gap:12px;align-items:center;box-shadow:var(--sh)}
+.ic{flex:none;width:46px;height:46px;border-radius:14px;background:var(--pris);color:var(--pri);display:grid;place-items:center}
+.ic svg{width:24px;height:24px}
+.tile small{display:block;color:var(--mute);font-size:14px}
+.tile b{display:block;font-size:18px;line-height:1.2;color:var(--head)}
+.tile.h b{color:var(--acc)}
+.tiles .tile:nth-child(3){grid-column:1/-1;flex-direction:row;align-items:center}
+.hero .ct{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.hero .ct a{background:#ffffff2e;color:#fff;border:1px solid #ffffff55}
+@media(max-width:420px){.tile{flex-direction:column;align-items:flex-start;gap:8px}}
+</style>
+<header><div class="wrap">
+  <div class="bar"><div class="logo" aria-hidden="true">D</div><div><h1>DMO duty roster</h1><span id="sync">Loading…</span></div></div>
+  <nav id="nav">
+    <a href="#roster">Weekly roster</a><a href="#mos">MOs</a><a href="#leave">Leave</a><a href="#previous">Previous data</a><a href="#swap">Mutual change</a><a href="#calendar">Calendar</a><a href="#holidays">Holiday duty</a>
+  </nav>
+</div></header>
+<div class="hello" id="hello"><h2>Duty at a glance</h2><p id="helloSub"></p><div id="today"></div></div>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding:16px;margin-bottom:14px}
+.card h2{font-size:22px;margin-bottom:4px;font-weight:700}.card h3{font-size:17px;margin:14px 0 8px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>label{flex:1 1 150px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+label input,label select{margin-top:4px;color:var(--ink);font-weight:400}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.hol td{background:var(--accs)}
+.pill{display:inline-block;font-size:12px;font-weight:500;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.pill.ok{background:var(--oks);color:var(--ok)}.pill.acc{background:var(--accs);color:var(--acc)}
+.warn{border-left:4px solid var(--acc);background:var(--accs);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.good{border-left:4px solid var(--ok);background:var(--oks);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gap{font-size:13px;color:var(--mute);white-space:nowrap}.gap.low{color:var(--acc);font-weight:600}
+.empty{color:var(--mute);padding:14px 0}
+.mo{border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;background:var(--panel)}.mo.off{opacity:.6}
+.mo-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.mo-top b{display:block;font-size:17px;color:var(--head)}.mo-top small{color:var(--mute);font-size:14px}
+.av{flex:none;width:42px;height:42px;border-radius:14px;background:var(--pris);color:var(--pri);display:grid;place-items:center;font-weight:900;font-size:18px}
+.ct{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;background:var(--pris);color:var(--pri);font-weight:500;text-decoration:none;font-size:15px}
+.cbtn svg{width:18px;height:18px}.cbtn.wa{background:light-dark(#e6f7ee,#16352a);color:light-dark(#1d8a55,#6fd6a6)}
+.mf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.mf label{font-size:13px}.mf label:nth-child(-n+2){grid-column:1/-1}@media(min-width:700px){.mf{grid-template-columns:2fr 2fr 1fr 1fr 1fr}.mf label:nth-child(-n+2){grid-column:auto}}.mf input{min-height:40px}
+.info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:15px}.info dt{color:var(--mute)}.info dd{margin:0;font-weight:500;color:var(--head)}
+.mo-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<main>
+<!-- ROSTER -->
+<section id="v-roster">
+  <div class="card">
+    <h2>Weekly roster</h2>
+    <p class="hint">Sundays and marked holidays go by the holiday rotation first. Other days go to whoever has waited longest. Gaps are strict: specialists at least 7 days between duties, MOs at least 4 (e.g. duty on the 1st, next no earlier than the 8th or the 5th). A day nobody can take without breaking this is left empty for you to decide.</p>
+    <div class="row">
+      <button class="sm" id="wkPrev" aria-label="Previous week">‹</button>
+      <label>Week starting<input type="date" id="wkStart"></label>
+      <button class="sm" id="wkNext" aria-label="Next week">›</button>
+      <label style="flex:1 1 130px">Specialist min gap<input type="number" id="gapSp" min="1" max="21" inputmode="numeric"></label>
+      <label style="flex:1 1 130px">MO min gap<input type="number" id="gapMo" min="1" max="21" inputmode="numeric"></label>
+      <button class="pri" id="genBtn">Generate roster</button>
+    </div>
+    <div id="rosterTbl" style="margin-top:14px"></div>
+    <div class="btns">
+      <button class="dark" id="copyBtn">Copy for WhatsApp</button>
+      <button id="csvBtn">Download CSV</button>
+      <button id="undoBtn">Undo last generate</button>
+    </div>
+    <div id="rosterNotes"></div>
+  </div>
+  <div class="card" id="conflictCard" hidden>
+    <h2>Needs attention</h2>
+    <p class="hint">Upcoming duties given to someone who is now on leave, not yet joined or removed.</p>
+    <div id="conflicts"></div>
+  </div>
+</section>
+
+<!-- MOS -->
+<section id="v-mos">
+  <div class="card">
+    <h2>Medical officers</h2>
+    <p class="hint">Add a new MO with the date they join. They enter the rotation from that date.</p>
+    <div class="row">
+      <label style="flex:2 1 200px">Name<input id="moName" placeholder="Dr. Name"></label>
+      <label style="flex:2 1 200px">Speciality<input id="moSpec" list="specList" placeholder="Blank = Medical Officer"></label>
+      <label>Phone number<input id="moPhone" type="tel" inputmode="tel" placeholder="98xxxxxxxx"></label>
+      <label>WhatsApp number<input id="moWa" type="tel" inputmode="tel" placeholder="Same as phone"></label>
+      <label>Joining date (optional)<input type="date" id="moJoin"></label>
+      <button class="pri" id="moAdd">Add MO</button>
+      <datalist id="specList"><option value="Medical Officer"><option value="General Medicine"><option value="General Surgery"><option value="Paediatrics"><option value="Obstetrics &amp; Gynaecology"><option value="Orthopaedics"><option value="Anaesthesia"><option value="ENT"><option value="Ophthalmology"><option value="Dermatology"><option value="Psychiatry"><option value="Radiology"><option value="Pathology"><option value="Community Medicine"></datalist>
+    </div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Team</h3><div id="moList"></div></div>
+</section>
+
+<!-- LEAVE -->
+<section id="v-leave">
+  <div class="card">
+    <h2>Going on leave</h2>
+    <p class="hint">Leave the "To" date empty if the return date is not known yet; mark them joined back later.</p>
+    <div class="row">
+      <label>MO<select id="lvMo"></select></label>
+      <label>From<input type="date" id="lvFrom"></label>
+      <label>To<input type="date" id="lvTo"></label>
+      <button class="pri" id="lvAdd">Add leave</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Joined back from leave</h2>
+    <div class="row">
+      <label>MO on leave<select id="jbMo"></select></label>
+      <label>Joined back on<input type="date" id="jbDate"></label>
+      <button class="dark" id="jbBtn">Mark joined</button>
+    </div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Current and upcoming leave</h3><div id="lvList"></div>
+    <details style="margin-top:10px"><summary>Past leave</summary><div id="lvPast"></div></details></div>
+</section>
+
+<!-- PREVIOUS -->
+<section id="v-previous">
+  <div class="card">
+    <h2>Upload a roster</h2>
+    <p class="hint">Last week's roster, or an upcoming week already decided. Use a photo or screenshot, an Excel file, or text with a date and a name on each line, e.g. <b>Mon 14/12 – Dr. Mehta</b>. Dates are read as day/month. Names not in the team are added as new MOs. Check the preview before importing.</p>
+    <label>Photo / screenshot or Excel file<input type="file" id="upFile" accept="image/*,.xlsx,.xls"></label>
+    <label style="margin-top:10px">…or paste the roster text (WhatsApp message works)<textarea id="upText" rows="6" placeholder="Mon 14/12 - Dr. Mehta&#10;Tue 15/12 - Dr. Rao"></textarea></label>
+    <div class="btns"><button class="dark" id="upParse">Read roster</button></div>
+    <div id="upPreview"></div>
+  </div>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="hint">Everything (team, leave, holidays, duties) in one file. Restoring replaces current data.</p>
+    <div class="btns"><button id="bkDl">Download backup</button><button id="bkCopy">Copy backup</button></div>
+    <label style="margin-top:10px">Restore from backup file (.json)<input type="file" id="bkFile" accept=".json"></label>
+    <p class="hint" style="margin-top:14px">Trying it out? <button class="sm" id="sampleBtn">Load sample team</button></p>
+  </div>
+</section>
+
+<!-- SWAP -->
+<section id="v-swap">
+  <div class="card">
+    <h2>Swap two duties</h2>
+    <p class="hint">Two MOs exchange their duty dates.</p>
+    <div class="row">
+      <label>Date 1<input type="date" id="swA"></label>
+      <label>Date 2<input type="date" id="swB"></label>
+      <button class="pri" id="swBtn">Swap</button>
+    </div>
+    <div id="swInfo" class="hint" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>Give a duty to someone else</h2>
+    <p class="hint">One MO covers another's duty without exchange.</p>
+    <div class="row">
+      <label>Date<input type="date" id="sbDate"></label>
+      <label>New MO<select id="sbMo"></select></label>
+      <button class="dark" id="sbBtn">Change</button>
+    </div>
+    <div id="sbInfo" class="hint" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Change log</h3><div id="swLog"></div></div>
+</section>
+
+<!-- CALENDAR -->
+<style>
+.calhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhead h2{font-size:24px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button.on{background:linear-gradient(120deg,var(--pri),var(--pri2));color:#fff}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.mgrid .dh{font-size:12px;color:var(--mute);text-align:center;font-weight:600;padding:4px 0}
+.mgrid .dh.s{color:var(--acc)}
+.dc{min-height:70px;border:1px solid var(--line);border-radius:12px;padding:4px;background:var(--panel);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-weight:400;overflow:hidden}
+.dc.out{opacity:.35}.dc.sun .n,.dc.hol .n{color:var(--acc)}
+.dc.hol{background:var(--accs)}
+.dc.today{outline:2px solid var(--ink)}.dc.sel{outline:3px solid var(--pri)}
+.dc .nt{font-size:10px;color:var(--pri);font-weight:700}
+.note{font-size:13px;color:var(--pri);margin-top:2px}
+.dc .n{font-weight:700;font-size:14px}
+.dc .m{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dc .hn{font-size:10px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.ym h3{font-size:15px;margin:0 0 6px;cursor:pointer}
+.ym .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.ym .g span,.ym .g button{font-size:12px;text-align:center;min-height:28px;padding:0;border:0;border-radius:6px;background:none;font-weight:500}
+.ym .g span{color:var(--mute);font-size:11px}
+.ym .g button.sun{color:var(--acc)}
+.ym .g button.hol{background:var(--acc);color:#fff;font-weight:700}
+.ym .g button.today{outline:2px solid var(--ink)}
+#calDetail{margin-top:14px}
+@media(max-width:600px){.dc{min-height:58px;padding:3px}.dc .m{font-size:11px}.dc .hn{display:none}}
+</style>
+<section id="v-calendar">
+  <div class="card">
+    <div class="calhead">
+      <div class="row" style="align-items:center"><button class="sm" id="calPrev" aria-label="Previous">‹</button><h2 id="calTitle"></h2><button class="sm" id="calNext" aria-label="Next">›</button></div>
+      <div class="seg"><button class="sm" id="calM">Month</button><button class="sm" id="calY">Year</button></div>
+    </div>
+    <div id="calBody"></div>
+    <p class="hint">Tap a date to see the duty MO, change it, or mark it a holiday.</p>
+    <div id="calDetail"></div>
+  </div>
+</section>
+
+<!-- HOLIDAYS -->
+<section id="v-holidays">
+  <div class="card">
+    <h2>Holiday duty</h2>
+    <p class="hint">Every Sunday counts as a holiday. Add festivals and gazetted holidays here or from the calendar.</p>
+    <div class="row">
+      <label>Date<input type="date" id="hdDate"></label>
+      <label style="flex:2 1 180px">Holiday name<input id="hdName" placeholder="e.g. Christmas"></label>
+      <button class="pri" id="hdAdd">Mark holiday</button>
+    </div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Next in the Sunday / holiday rotation</h3><p class="hint">Whoever did a holiday duty longest ago comes first. Someone back from leave keeps their place.</p><div id="hdQueue"></div></div>
+  <div class="card"><h3 style="margin-top:0">Upcoming holidays</h3><div id="hdList"></div></div>
+  <div class="card"><h3 style="margin-top:0">Sunday / holiday duties done</h3><div id="hdHist"></div></div>
+</section>
+</main>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:18px}
+dialog::backdrop{background:#33275c66}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pri);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9;max-width:90vw}
+#copyBox{width:100%;margin-top:10px}
+</style>
+<dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="btns" style="justify-content:flex-end"><button id="dlgNo">Cancel</button><button class="pri" id="dlgYes">Yes</button></div></dialog>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const P=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((P(b)-P(a))/864e5);
+const TODAY=ymd(new Date());
+const fmt=s=>{const d=P(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]};
+const fmtY=s=>{const d=P(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const nkey=n=>String(n).toLowerCase().replace(/^\s*dr\.?\s*/,'').replace(/[^a-z]/g,'');
+
+const blank=()=>({mos:[],leaves:[],holidays:{},duties:{},notes:{},log:[],settings:{gapSp:7,gapMo:4},updated:0});
+const norm=s=>{const o=Object.assign(blank(),s||{});o.settings=Object.assign({gapSp:7,gapMo:4},o.settings);o.notes=o.notes||{};return o};
+let state;
+try{state=norm(JSON.parse(localStorage.getItem('dmo-roster')||'null'))}catch(e){state=blank()}
+let undoStack=null,dbRef=null,dbReady=false,pushT=null;
+
+/* ---------- persistence ---------- */
+function saveLocal(){try{localStorage.setItem('dmo-roster',JSON.stringify(state))}catch(e){}}
+function commit(skip){state.updated=Date.now();saveLocal();renderAll(skip);if(dbRef&&dbReady)push()}
+function push(){clearTimeout(pushT);pushT=setTimeout(()=>{dbRef.set({state:JSON.stringify(state),updated:state.updated}).then(()=>sync('Saved · shared with team')).catch(()=>sync('Saved on this device only'))},600)}
+function sync(t){$('sync').textContent=t}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+function ask(msg){return new Promise(r=>{const d=$('dlg');$('dlgMsg').textContent=msg;d.showModal();const f=v=>{d.close();$('dlgYes').onclick=$('dlgNo').onclick=null;r(v)};$('dlgYes').onclick=()=>f(true);$('dlgNo').onclick=()=>f(false)})}
+
+/* ---------- domain ---------- */
+const mo=id=>state.mos.find(m=>m.id===id);
+const name=id=>mo(id)?.name||'—';
+const short=id=>{const n=name(id).replace(/^\s*dr\.?\s*/i,'');return n.split(/\s+/)[0]};
+const isSun=s=>P(s).getDay()===0;
+const isHol=s=>isSun(s)||!!state.holidays[s];
+const holName=s=>state.holidays[s]||(isSun(s)?'Sunday':'');
+const onLeave=(id,s)=>state.leaves.some(l=>l.mo===id&&s>=l.from&&(!l.to||s<=l.to));
+const avail=(m,s)=>m.active!==false&&(!m.joined||s>=m.joined)&&!onLeave(m.id,s);
+const ord=id=>state.mos.findIndex(m=>m.id===id);
+function dist(w,id,d){let m=Infinity;for(const k in w)if(w[k]===id&&k!==d){const x=Math.abs(diff(k,d));if(x<m)m=x}return m}
+function back(w,id,d){let m=Infinity;for(const k in w)if(w[k]===id&&k<d){const x=diff(k,d);if(x<m)m=x}return m}
+function lastHol(w,m,d){let l='';for(const k in w)if(w[k]===m.id&&k<d&&isHol(k)&&k>l)l=k;return l||(m.joined?add(m.joined,-1):'')}
+function cnt(w,id,d){let c=0;for(const k in w)if(w[k]===id&&k<d&&diff(k,d)<=28)c++;return c}
+const cmpS=(a,b)=>a<b?-1:a>b?1:0;
+
+const isMOType=m=>!m||!String(m.spec||'').trim()||/(^|[^a-z])(m\.?\s?o\.?|gdmo|cmo|medical\s*officer|general\s*duty)([^a-z]|$)/i.test(m.spec);
+const minGap=m=>isMOType(m)?state.settings.gapMo:state.settings.gapSp;
+const kind=m=>isMOType(m)?'MO':'Specialist';
+// strict rule: a candidate is allowed only if every other duty of theirs is at least their min gap away
+function ranked(w,d,_,lhBase,res){
+  const c=state.mos.filter(m=>avail(m,d)).map(m=>{const md=dist(w,m.id,d);let lh=lastHol(w,m,d);if(lhBase&&lhBase[m.id]>lh)lh=lhBase[m.id];return{id:m.id,md,min:minGap(m),bg:back(w,m.id,d),lh,n:cnt(w,m.id,d)}}).filter(x=>x.md>=x.min);
+  if(isHol(d))c.sort((a,b)=>cmpS(a.lh,b.lh)||b.md-a.md||ord(a.id)-ord(b.id));
+  else{c.forEach(x=>x.p=res?(res[x.id]||[]).some(H=>Math.abs(diff(d,H))<x.min)?1:0:0);
+    c.sort((a,b)=>a.p-b.p||Math.min(b.bg,999)-Math.min(a.bg,999)||a.n-b.n||ord(a.id)-ord(b.id))}
+  return c;
+}
+function generate(start){
+  const days=[...Array(7)].map((_,i)=>add(start,i));
+  undoStack=JSON.stringify(state.duties);
+  const full={...state.duties};days.forEach(d=>delete full[d]);
+  // work on a window of nearby history so the search stays fast
+  const lo=add(start,-45),hi=add(start,52),w={},lhBase={};
+  for(const k in full){if(k>=lo&&k<=hi)w[k]=full[k];if(k<lo&&isHol(k)&&(!lhBase[full[k]]||k>lhBase[full[k]]))lhBase[full[k]]=k}
+  const hd=days.filter(isHol);
+  for(const d of hd){const r=ranked(w,d,0,lhBase);if(r[0])w[d]=r[0].id}
+  const seq=days.filter(d=>!isHol(d));
+  // keep whoever is next in the holiday queue free before the coming Sundays/holidays
+  const q=state.mos.filter(m=>m.active!==false).map(m=>({m,lh:(()=>{let l=lhBase[m.id]||'';const x=lastHol(w,m,add(start,7));return x>l?x:l})()})).sort((a,b)=>cmpS(a.lh,b.lh)||ord(a.m.id)-ord(b.m.id)).map(x=>x.m);
+  let qi=0;const res={};
+  for(let i=7;i<=20;i++){const H=add(start,i);if(!isHol(H))continue;let k=qi;while(k<q.length&&!avail(q[k],H))k++;if(k<q.length){(res[q[k].id]=res[q[k].id]||[]).push(H);[q[qi],q[k]]=[q[k],q[qi]];qi++}}
+  let best={},bestN=-1,nodes=0;
+  const dfs=(i,n)=>{
+    if(++nodes>40000)return true;
+    if(n+(seq.length-i)<=bestN)return false;
+    if(i===seq.length){bestN=n;best={};seq.forEach(d=>{if(w[d])best[d]=w[d]});return n===seq.length}
+    const d=seq[i];
+    for(const x of ranked(w,d,0,lhBase,res)){w[d]=x.id;if(dfs(i+1,n+1))return true;delete w[d]}
+    return dfs(i+1,n);
+  };
+  dfs(0,0);
+  hd.forEach(d=>{if(w[d])best[d]=w[d]});
+  Object.assign(full,best);
+  state.duties=full;
+  state.log.unshift({at:Date.now(),t:'gen',a:start});
+  commit();
+  const miss=days.length-Object.keys(best).length;
+  toast(miss?`${miss} day${miss>1?'s':''} left empty – gap rules can't be met`:'Roster generated');
+}
+function gapBad(w,d){const id=w[d],m=mo(id);if(!id||!m)return 0;const x=dist(w,id,d);return x<minGap(m)?x:0}
+
+/* ---------- header ---------- */
+const ICO={ph:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/></svg>',wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.5l1-1.2 1.8.8" stroke-linecap="round"/></svg>',cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg>',lv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h13M12 7l5 5-5 5"/><path d="M20 4v16"/></svg>'};
+function rToday(){
+  const t1=add(TODAY,1);
+  const nh=Object.keys(state.duties).filter(k=>k>TODAY&&isHol(k)).sort()[0];
+  const act=state.mos.filter(m=>m.active!==false),away=act.filter(m=>!avail(m,TODAY));
+  $('helloSub').textContent=`${fmtY(TODAY)} · ${act.length} MO${act.length===1?'':'s'} in the team`;
+  const tile=(ic,v,l,h)=>`<div class="tile${h?' h':''}"><div class="ic">${ICO[ic]}</div><div><b>${esc(v)}</b><small>${esc(l)}</small></div></div>`;
+  $('today').innerHTML=`<div class="hero"><div><small>On duty today · ${esc(fmt(TODAY))}${isHol(TODAY)?' · '+esc(holName(TODAY)):''}</small><b>${state.duties[TODAY]?esc(name(state.duties[TODAY])):'Not set yet'}</b>${state.duties[TODAY]&&mo(state.duties[TODAY])?.spec?`<small style="margin-top:2px">${esc(mo(state.duties[TODAY]).spec)}</small>`:''}${state.duties[TODAY]?`<div class="ct">${contact(mo(state.duties[TODAY]))}</div>`:''}</div><a class="tag" href="#calendar">Calendar</a></div>
+  <div class="tiles">${tile('cal',state.duties[t1]?name(state.duties[t1]):'Not set','Tomorrow'+(isHol(t1)?' · '+holName(t1):''),isHol(t1))}${tile('star',nh?name(state.duties[nh]):'Not set',nh?'Next holiday duty · '+fmt(nh):'Next holiday duty',1)}${tile('ppl',String(act.length-away.length)+' of '+act.length,'MOs available today')}</div>`;
+}
+
+/* ---------- roster ---------- */
+let wk=null;
+function defStart(){const ks=Object.keys(state.duties).sort();const last=ks[ks.length-1];if(last&&last>=add(TODAY,-7))return add(last,1);return TODAY}
+function moOptions(sel,d){return '<option value="">—</option>'+state.mos.filter(m=>m.active!==false||m.id===sel).map(m=>`<option value="${m.id}"${m.id===sel?' selected':''}>${esc(m.name)}${d&&!avail(m,d)?' (unavailable)':''}</option>`).join('')}
+function rRoster(){
+  if(!wk)wk=defStart();
+  $('wkStart').value=wk;$('gapSp').value=state.settings.gapSp;$('gapMo').value=state.settings.gapMo;
+  const days=[...Array(7)].map((_,i)=>add(wk,i));
+  $('rosterTbl').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Duty MO</th><th>Gap since last</th></tr></thead><tbody>${days.map(d=>{
+    const id=state.duties[d];const b=id?back(state.duties,id,d):null;
+    return `<tr class="${isHol(d)?'hol':''}"><td><b>${fmt(d)}</b>${isHol(d)?` <span class="pill acc">${esc(holName(d))}</span>`:''}${d===TODAY?' <span class="pill ok">Today</span>':''}${state.notes[d]?`<div class="note">✎ ${esc(state.notes[d])}</div>`:''}</td>
+    <td>${id&&mo(id)?`<span class="pill" style="margin-bottom:4px">${kind(mo(id))} · min ${minGap(mo(id))} d</span>`:''}<select data-duty="${d}" aria-label="Duty MO for ${fmt(d)}">${moOptions(id,d)}</select></td>
+    <td>${id?(b===Infinity?'<span class="gap">First duty</span>':`<span class="gap ${gapBad(state.duties,d)?'low':''}">${b} day${b===1?'':'s'}</span>`):''}</td></tr>`}).join('')}</tbody></table>`;
+  // notes
+  const notes=[];const empty=days.filter(d=>!state.duties[d]);
+  if(!state.mos.length)notes.push('<div class="warn">Start by adding your MOs in the <a href="#mos">MOs</a> tab, or upload last week\'s roster in <a href="#previous">Previous data</a>.</div>');
+  else if(empty.length===7)notes.push('<div class="good">This week is empty. Press <b>Generate roster</b>.</div>');
+  else if(empty.length)notes.push(`<div class="warn">No one set for ${empty.map(fmt).join(', ')}. ${empty.map(d=>{const r=ranked(state.duties,d)[0];return r?`<button class="sm" data-fix="${d}" data-to="${r.id}">${fmt(d)}: ${esc(name(r.id))}</button>`:''}).join(' ')||'Nobody can take it within the gap rules – pick someone by hand, or ask a colleague for a mutual change.'}</div>`);
+  const low=days.filter(d=>gapBad(state.duties,d));
+  if(low.length)notes.push(`<div class="warn">Gap rule broken (changed by hand): ${low.map(d=>{const m=mo(state.duties[d]);return `${esc(m.name)} on ${fmt(d)} – ${gapBad(state.duties,d)} d, needs ${minGap(m)}`}).join('; ')}.</div>`);
+  const per={};days.forEach(d=>{const id=state.duties[d];if(id)per[id]=(per[id]||0)+1});
+  const off=state.mos.filter(m=>m.active!==false&&days.some(d=>!avail(m,d)));
+  if(off.length)notes.push(`<div class="hint">Unavailable this week: ${off.map(m=>esc(m.name)+' ('+days.filter(d=>!avail(m,d)).length+' d)').join(', ')}</div>`);
+  $('rosterNotes').innerHTML=notes.join('')+'<textarea id="copyBox" rows="9" hidden readonly></textarea>';
+  $('undoBtn').disabled=!undoStack;
+  // conflicts
+  const cf=Object.keys(state.duties).filter(d=>d>=TODAY&&state.duties[d]&&(!mo(state.duties[d])||!avail(mo(state.duties[d]),d))).sort();
+  $('conflictCard').hidden=!cf.length;
+  $('conflicts').innerHTML=cf.map(d=>{const r=ranked(state.duties,d).filter(x=>x.id!==state.duties[d])[0];return `<div class="warn"><b>${fmt(d)}</b>: ${esc(name(state.duties[d]))} is unavailable. ${r?`<button class="sm" data-fix="${d}" data-to="${r.id}">Give to ${esc(name(r.id))}</button>`:'No one free.'}</div>`}).join('');
+}
+function weekText(){
+  const days=[...Array(7)].map((_,i)=>add(wk,i));
+  return `*DMO Duty Roster*\n${fmtY(days[0])} – ${fmtY(days[6])}\n\n`+days.map(d=>`${fmt(d)} – ${state.duties[d]?name(state.duties[d]):'—'}${isHol(d)?' ('+holName(d)+')':''}`).join('\n');
+}
+
+/* ---------- MOs ---------- */
+function status(m){
+  if(m.active===false)return '<span class="pill">Removed</span>';
+  if(m.joined&&m.joined>TODAY)return `<span class="pill">Joins ${fmt(m.joined)}</span>`;
+  const l=state.leaves.find(l=>l.mo===m.id&&TODAY>=l.from&&(!l.to||TODAY<=l.to));
+  if(l)return `<span class="pill acc">On leave${l.to?' till '+fmt(l.to):''}</span>`;
+  const u=state.leaves.filter(l=>l.mo===m.id&&l.from>TODAY).sort((a,b)=>cmpS(a.from,b.from))[0];
+  return '<span class="pill ok">Available</span>'+(u?` <span class="pill">Leave from ${fmt(u.from)}</span>`:'');
+}
+function lastDuty(id,before){let l='';for(const k in state.duties)if(state.duties[k]===id&&k<=before&&k>l)l=k;return l}
+function telOf(m){return String(m?.phone||'').replace(/[^\d+]/g,'')}
+function waOf(m){let d=String(m?.wa||m?.phone||'').replace(/\D/g,'');if(d.length===10)d='91'+d;else if(d.length===11&&d[0]==='0')d='91'+d.slice(1);return d}
+function contact(m){if(!m)return '';const t=telOf(m),w=waOf(m);
+  return (t?`<a class="cbtn" href="tel:${esc(t)}">${ICO.ph} ${esc(m.phone)}</a>`:'')+(w?`<a class="cbtn wa" href="https://wa.me/${esc(w)}" target="_blank" rel="noopener">${ICO.wa} WhatsApp</a>`:'')}
+const openMo=new Set(),NOPH='<span class="hint" style="margin:0">No phone number yet – add it below</span>';
+function infoHTML(m){const r=[['Speciality',m.spec||'Medical Officer'],['Phone',m.phone||'—'],['WhatsApp',m.wa||(m.phone?'Same as phone':'—')]];if(m.joined)r.push(['Joining date',fmtY(m.joined)]);return r.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}
+function patchMo(m){const ii=document.querySelector(`[data-card="${m.id}"] .info`);if(ii)ii.innerHTML=infoHTML(m);const c=document.querySelector(`[data-card="${m.id}"]`);if(!c)return;c.querySelector('.mo-top b').textContent=m.name;c.querySelector('.mo-top small').textContent=m.spec||'Medical Officer';c.querySelector('[data-kind]').textContent=`${kind(m)} · min gap ${minGap(m)} days`;c.querySelector('[data-kind]').className='pill '+(isMOType(m)?'ok':'acc');c.querySelector('.ct').innerHTML=contact(m)||NOPH}
+function rMos(){
+  if(!state.mos.length){$('moList').innerHTML='<p class="empty">No MOs yet.</p>';return}
+  const mk=TODAY.slice(0,7);
+  $('moList').innerHTML=state.mos.map((m,i)=>{
+    const ld=lastDuty(m.id,TODAY);const n=Object.keys(state.duties).filter(k=>k.startsWith(mk)&&state.duties[k]===m.id).length;
+    const f=(k,l,ph,ty)=>`<label>${l}<input${ty==='tel'?' type="tel" inputmode="tel"':ty?` type="${ty}"`:''}${k==='spec'?' list="specList"':''} value="${esc(m[k]||'')}" data-f="${k}" data-id="${m.id}" placeholder="${ph}"></label>`;
+    return `<div class="mo${m.active===false?' off':''}" data-card="${m.id}"><div class="mo-top"><div class="av">${esc(short(m.id).slice(0,1).toUpperCase())}</div><div style="flex:1"><b>${esc(m.name)}</b><small>${m.spec?esc(m.spec):'Medical Officer'}</small></div>${status(m)}</div>
+    <div class="ct">${contact(m)||NOPH}</div>
+    <dl class="info">${infoHTML(m)}</dl>
+    ${openMo.has(m.id)?`<div class="mf">${f('name','Name','Dr. Name')}${f('spec','Speciality','Medical Officer')}${f('phone','Phone','98xxxxxxxx','tel')}${f('wa','WhatsApp','Same as phone','tel')}${f('joined','Joining date','','date')}
+    <div class="btns" style="grid-column:1/-1;margin-top:4px"><button class="pri sm" data-edit="${m.id}">Done</button><button class="sm" data-up="${i}"${i?'':' disabled'}>Move up</button>${m.active===false?`<button class="sm" data-react="${m.id}">Restore</button>`:`<button class="sm" data-del="${m.id}">Remove from team</button>`}</div></div>`:''}
+    <div class="mo-foot"><span class="pill ${isMOType(m)?'ok':'acc'}" data-kind>${kind(m)} · min gap ${minGap(m)} days</span><span class="hint" style="margin:0">Last duty ${ld?fmt(ld):'—'} · ${n} this month</span>
+    ${openMo.has(m.id)?'':`<button class="sm dark" style="margin-left:auto" data-edit="${m.id}">✎ Edit</button>`}</div></div>`}).join('')+
+    `<p class="hint">Tap Edit to change details; each box saves as you leave it. Leave speciality blank or "Medical Officer" for MOs; anything else counts as a specialist. Order breaks ties when two are equally due.</p>`;
+}
+/* ---------- leave ---------- */
+function rLeave(){
+  const act=state.mos.filter(m=>m.active!==false);
+  $('lvMo').innerHTML=act.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  const open=state.leaves.filter(l=>!l.to||l.to>=TODAY);
+  $('jbMo').innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(name(l.mo))} (from ${fmt(l.from)}${l.to?' to '+fmt(l.to):''})</option>`).join(''):'<option value="">No one on leave</option>';
+  if(!$('jbDate').value)$('jbDate').value=TODAY;
+  if(!$('lvFrom').value)$('lvFrom').value=TODAY;
+  const tbl=a=>a.length?`<table class="stack"><thead><tr><th>MO</th><th>From</th><th>To</th><th>Days</th><th></th></tr></thead><tbody>${a.map(l=>`<tr><td><b>${esc(name(l.mo))}</b></td><td>${fmtY(l.from)}</td><td>${l.to?fmtY(l.to):'<span class="pill acc">Until rejoin</span>'}</td><td>${l.to?diff(l.from,l.to)+1:'—'}</td><td><button class="sm" data-lvdel="${l.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">None.</p>';
+  $('lvList').innerHTML=tbl(open.sort((a,b)=>cmpS(a.from,b.from)));
+  $('lvPast').innerHTML=tbl(state.leaves.filter(l=>l.to&&l.to<TODAY).sort((a,b)=>cmpS(b.from,a.from)));
+}
+
+/* ---------- previous / import ---------- */
+let parsed=[];
+const MONRE='jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
+function findDate(s){
+  let m;
+  if(m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))return{d:ymd(new Date(+m[1],m[2]-1,+m[3])),raw:m[0]};
+  if(m=s.match(/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/)){let y=m[3]?+m[3]:null;if(y&&y<100)y+=2000;return{d:mkd(+m[1],m[2]-1,y),raw:m[0]}}
+  if(m=s.match(new RegExp('(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-]*('+MONRE+')[a-z]*\\.?[\\s\\-,]*(\\d{2,4})?','i'))){let y=m[3]?+m[3]:null;if(y&&y<100)y+=2000;return{d:mkd(+m[1],MONRE.split('|').indexOf(m[2].toLowerCase().slice(0,3)),y),raw:m[0]}}
+  return null;
+}
+function mkd(d,mo,y){
+  if(y)return ymd(new Date(y,mo,d));
+  const t=new Date(),c=new Date(t.getFullYear(),mo,d);
+  if(diff(TODAY,ymd(c))>180)c.setFullYear(c.getFullYear()-1);else if(diff(ymd(c),TODAY)>180)c.setFullYear(c.getFullYear()+1);
+  return ymd(c);
+}
+function parseLines(lines){
+  const out=[];
+  for(const line of lines){
+    const f=findDate(line);if(!f)continue;
+    let rest=line.replace(f.raw,' ').replace(/\((sun|mon|tue|wed|thu|fri|sat)[a-z]*\)|\(.*?holiday.*?\)/gi,' ');
+    const toks=rest.split(/[,\t;|–—:]| - |\s-\s?|\*/).map(x=>x.trim()).filter(Boolean)
+      .map(x=>x.replace(/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?\s+/i,'').trim())
+      .filter(x=>/[a-z]/i.test(x)&&!/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?$/i.test(x)&&!/^(date|day|name|mo|dmo|duty|holiday|sunday)$/i.test(x));
+    if(!toks.length)continue;
+    out.push({d:f.d,n:toks[0].replace(/\s+/g,' '),on:true});
+  }
+  const seen={};return out.filter(r=>seen[r.d]?false:(seen[r.d]=1)).sort((a,b)=>cmpS(a.d,b.d));
+}
+function matchMo(n){const k=nkey(n);const e=state.mos.find(m=>nkey(m.name)===k);if(e)return e;
+  const tk=x=>String(x).toLowerCase().replace(/^\s*dr\.?\s*/,'').split(/[\s.]+/).map(t=>t.replace(/[^a-z]/g,'')).filter(t=>t.length>1);
+  const a=tk(n);if(!a.length)return null;const c=state.mos.filter(m=>{const b=tk(m.name);return a.every(t=>b.includes(t))});return c.length===1?c[0]:null}
+function rPreview(){
+  if(!parsed.length){$('upPreview').innerHTML='';return}
+  const nw=[...new Set(parsed.filter(r=>!matchMo(r.n)).map(r=>r.n))];
+  $('upPreview').innerHTML=`<h3>Found ${parsed.length} duties (${fmtY(parsed[0].d)} – ${fmtY(parsed[parsed.length-1].d)})</h3>
+  ${nw.length?`<div class="good">New MOs will be added: ${nw.map(esc).join(', ')}</div>`:''}
+  <div class="scroll" style="max-height:320px;overflow-y:auto"><table><thead><tr><th>Use</th><th>Date</th><th>Name</th><th>Match</th></tr></thead><tbody>${parsed.map((r,i)=>{const m=matchMo(r.n);return `<tr><td><input type="checkbox" style="width:22px;min-height:22px" data-pi="${i}"${r.on?' checked':''} aria-label="Include"></td><td>${fmt(r.d)}</td><td>${esc(r.n)}</td><td>${m?'<span class="pill ok">'+esc(m.name)+'</span>':'<span class="pill acc">New</span>'}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="btns"><button class="pri" id="upImport">Import roster</button></div>`;
+}
+function importParsed(){
+  let n=0;
+  for(const r of parsed){if(!r.on)continue;let m=matchMo(r.n);if(!m){m={id:uid(),name:r.n,active:true,joined:''};state.mos.push(m)}state.duties[r.d]=m.id;n++}
+  state.log.unshift({at:Date.now(),t:'imp',a:n+' duties'});
+  const last=parsed.filter(r=>r.on).map(r=>r.d).sort().pop();
+  if(last)wk=add(last,1);
+  parsed=[];$('upText').value='';$('upFile').value='';commit();toast(n+' duties imported');location.hash='roster';
+}
+let XLSXp=null;
+function loadX(){return XLSXp||(XLSXp=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=no;document.head.appendChild(s)}))}
+async function readFile(f){
+  if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name)){parsed=parseLines((await readImage(f)).split(/\r?\n/))}
+  else if(/\.xlsx?$/i.test(f.name)){
+    toast('Reading Excel…');
+    const X=await loadX();const wb=X.read(await f.arrayBuffer(),{type:'array'});
+    const lines=[];
+    for(const sn of wb.SheetNames){const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+      for(const r of rows)lines.push(r.map(c=>typeof c==='number'&&c>35000&&c<60000?ymd(new Date(1899,11,30+Math.floor(c))):String(c)).join('\t'))}
+    parsed=parseLines(lines);
+  }else{toast('Use a photo, screenshot or Excel file');return}
+  if(!parsed.length)toast('No date + name rows found');rPreview();
+}
+function shrink(f){return new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b||f),'image/jpeg',.9)};im.onerror=()=>{URL.revokeObjectURL(u);ok(f)};im.src=u})}
+async function readImage(f){
+  const sample=await window.claude?.use?.('sample');
+  if(!sample)throw new Error('Image reading is not available here – paste the text instead');
+  $('upPreview').innerHTML='<div class="good">Reading the roster from your image…</div>';
+  const img=await shrink(f);
+  const r=await sample(`This image is a duty roster of medical officers (DMO duty). Today is ${TODAY}. Read every row that has a date and the officer on duty. Output ONLY lines in the form YYYY-MM-DD | Name, one per line, oldest first. Dates in the image are day/month (Indian format). If the year is missing, pick the year closest to today. Keep names exactly as written, including "Dr.". Ignore headers and any row without a name. If nothing readable, output NONE.`,{images:[img],modelTier:'default'});
+  return r.text||'';
+}
+async function restore(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){toast('Not a valid backup file');return}
+  if(!d||!Array.isArray(d.mos)){toast('Not a roster backup');return}
+  if(!await ask('Replace all current data with this backup?'))return;
+  state=norm(d);wk=null;commit();toast('Backup restored');
+}
+
+/* ---------- swap ---------- */
+function rSwap(){
+  const a=$('swA').value,b=$('swB').value;
+  $('swInfo').textContent=a&&b?`${fmt(a)}: ${name(state.duties[a])}  ⇄  ${fmt(b)}: ${name(state.duties[b])}`:'';
+  const d=$('sbDate').value;const cur=$('sbMo').value;
+  $('sbMo').innerHTML=moOptions(cur,d);
+  if(d){const r=ranked(state.duties,d).filter(x=>x.id!==state.duties[d])[0];$('sbInfo').textContent=`Currently ${name(state.duties[d])}.`+(r?` Best fit: ${name(r.id)}.`:'')}else $('sbInfo').textContent='';
+  const lg=state.log.filter(l=>l.t!=='gen'&&l.t!=='imp').slice(0,30);
+  $('swLog').innerHTML=lg.length?lg.map(l=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${l.t==='swap'?'Swap':l.t==='sub'?'Changed':'Edited'}</b> · ${esc(l.txt)} <span class="gap">${new Date(l.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span></div>`).join(''):'<p class="empty">No changes yet.</p>';
+}
+
+/* ---------- calendar ---------- */
+let cv='m',cy=new Date().getFullYear(),cm=new Date().getMonth(),csel=TODAY;
+function monthCells(y,m){const st=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),tot=Math.ceil((st+n)/7)*7;return [...Array(tot)].map((_,i)=>ymd(new Date(y,m,1-st+i)))}
+function rCal(){
+  $('calM').classList.toggle('on',cv==='m');$('calY').classList.toggle('on',cv==='y');
+  if(cv==='m'){
+    $('calTitle').textContent=MONL[cm]+' '+cy;
+    const cells=monthCells(cy,cm);
+    $('calBody').innerHTML='<div class="mgrid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="dh${x==='Sun'?' s':''}">${x}</div>`).join('')+cells.map(d=>{const dt=P(d),id=state.duties[d];
+      return `<button class="dc${dt.getMonth()!==cm?' out':''}${isSun(d)?' sun':''}${state.holidays[d]?' hol':''}${d===TODAY?' today':''}${d===csel?' sel':''}" data-day="${d}" aria-label="${fmt(d)}"><span class="n">${dt.getDate()}</span><span class="m">${id?esc(short(id)):''}</span>${state.holidays[d]?`<span class="hn">${esc(state.holidays[d])}</span>`:''}${state.notes[d]?'<span class="nt">✎ note</span>':''}</button>`}).join('')+'</div>';
+  }else{
+    $('calTitle').textContent=cy;
+    $('calBody').innerHTML='<div class="ygrid">'+MONL.map((mn,m)=>{const f=new Date(cy,m,1),st=(f.getDay()+6)%7,n=new Date(cy,m+1,0).getDate();
+      return `<div class="ym"><h3 data-mon="${m}">${mn}</h3><div class="g">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}${'<i></i>'.repeat(st)}${[...Array(n)].map((_,i)=>{const d=ymd(new Date(cy,m,i+1));return `<button class="${isSun(d)?'sun':''}${state.holidays[d]?' hol':''}${d===TODAY?' today':''}" data-day="${d}" title="${esc(state.holidays[d]||'')}">${i+1}</button>`}).join('')}</div></div>`}).join('')+'</div>';
+  }
+  rDetail();
+}
+function rDetail(){
+  const d=csel;if(!d){$('calDetail').innerHTML='';return}
+  const id=state.duties[d];const lv=state.mos.filter(m=>onLeave(m.id,d));
+  $('calDetail').innerHTML=`<div class="card" style="background:var(--soft);margin:0"><h3 style="margin:0 0 4px;font-size:20px">${fmtY(d)} · ${DOW[P(d).getDay()]}</h3>
+  <p style="margin:0 0 4px">Duty MO: <b style="font-size:20px">${id?esc(name(id)):'Not set'}</b>${id&&mo(id)?.spec?` <span class="pill">${esc(mo(id).spec)}</span>`:''}</p>
+  ${id?`<div class="ct" style="margin:0 0 12px">${contact(mo(id))}</div>`:''}
+  <div class="row"><label>Change duty MO<select data-duty="${d}">${moOptions(id,d)}</select></label></div>
+  <div class="row" style="margin-top:10px"><label style="flex:2 1 180px">Holiday name${isSun(d)?' (Sunday is always a holiday)':''}<input id="cdHol" value="${esc(state.holidays[d]||'')}" placeholder="${isSun(d)?'Sunday':'Not a holiday'}"></label>
+  <button class="pri sm" id="cdHolSave" style="min-height:44px">${state.holidays[d]?'Update':'Mark holiday'}</button>${state.holidays[d]?'<button class="sm" id="cdHolDel" style="min-height:44px">Remove holiday</button>':''}</div>
+  <label style="margin-top:10px">Note / remark<textarea id="cdNote" rows="3" placeholder="e.g. Covering for Dr. X, VIP visit, camp duty">${esc(state.notes[d]||'')}</textarea></label>
+  <div class="btns" style="margin-top:8px"><button class="pri sm" id="cdNoteSave">Save note</button>${state.notes[d]?'<button class="sm" id="cdNoteDel">Delete note</button>':''}</div>
+  ${lv.length?`<p class="hint">On leave: ${lv.map(m=>esc(m.name)).join(', ')}</p>`:''}</div>`;
+}
+
+/* ---------- holidays ---------- */
+function rHol(){
+  const qd=add(TODAY,1);
+  const q=state.mos.filter(m=>m.active!==false).map(m=>({m,lh:lastHol(state.duties,m,'9999'),next:Object.keys(state.duties).filter(k=>k>=TODAY&&isHol(k)&&state.duties[k]===m.id).sort()[0]}))
+    .sort((a,b)=>cmpS(a.lh,b.lh)||ord(a.m.id)-ord(b.m.id));
+  const yr=TODAY.slice(0,4);
+  $('hdQueue').innerHTML=q.length?`<table class="stack"><thead><tr><th>#</th><th>MO</th><th>Last holiday duty</th><th>Next scheduled</th><th>This year</th></tr></thead><tbody>${q.map((x,i)=>{const c=Object.keys(state.duties).filter(k=>k.startsWith(yr)&&isHol(k)&&state.duties[k]===x.m.id).length;const real=Object.keys(state.duties).some(k=>isHol(k)&&state.duties[k]===x.m.id);
+    return `<tr><td><b>${i+1}</b></td><td><b>${esc(x.m.name)}</b> ${avail(x.m,qd)?'':'<span class="pill acc">Away</span>'}</td><td>${real?fmt(x.lh)+' · '+esc(holName(x.lh)):'None yet'}</td><td>${x.next?fmt(x.next):'—'}</td><td>${c}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Add MOs first.</p>';
+  const hs=Object.keys(state.holidays).filter(k=>k>=add(TODAY,-30)).sort();
+  $('hdList').innerHTML=hs.length?`<table class="stack"><thead><tr><th>Date</th><th>Holiday</th><th>Duty MO</th><th></th></tr></thead><tbody>${hs.map(k=>`<tr><td>${fmt(k)} ${k.slice(0,4)}</td><td><b>${esc(state.holidays[k])}</b></td><td>${state.duties[k]?esc(name(state.duties[k])):'—'}</td><td><button class="sm" data-hdel="${k}">Remove</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No holidays marked besides Sundays.</p>';
+  const hh=Object.keys(state.duties).filter(k=>isHol(k)&&k<=add(TODAY,14)).sort().reverse();
+  $('hdHist').innerHTML=hh.length?`<div class="scroll" style="max-height:400px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Occasion</th><th>MO</th></tr></thead><tbody>${hh.map(k=>`<tr class="${k>TODAY?'hol':''}"><td>${fmt(k)} ${k.slice(0,4)}</td><td>${esc(holName(k))}</td><td><b>${esc(name(state.duties[k]))}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No Sunday or holiday duties recorded yet.</p>';
+}
+
+/* ---------- routing ---------- */
+const VIEWS=['roster','mos','leave','previous','swap','calendar','holidays'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'roster';
+  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));$('hello').hidden=v!=='roster';}
+function renderAll(skip){rToday();rRoster();if(skip!=='mos')rMos();rLeave();rSwap();rCal();rHol();rPreview()}
+
+/* ---------- events ---------- */
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.mo){d.open?openMo.add(d.dataset.mo):openMo.delete(d.dataset.mo)}},true);
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+$('wkStart').onchange=e=>{if(e.target.value){wk=e.target.value;rRoster()}};
+$('wkPrev').onclick=()=>{wk=add(wk,-7);rRoster()};$('wkNext').onclick=()=>{wk=add(wk,7);rRoster()};
+$('gapSp').onchange=e=>{state.settings.gapSp=Math.max(1,Math.min(21,+e.target.value||7));commit()};
+$('gapMo').onchange=e=>{state.settings.gapMo=Math.max(1,Math.min(21,+e.target.value||4));commit()};
+$('genBtn').onclick=async()=>{
+  if(!state.mos.some(m=>m.active!==false)){toast('Add MOs first');location.hash='mos';return}
+  const days=[...Array(7)].map((_,i)=>add(wk,i));const n=days.filter(d=>state.duties[d]).length;
+  if(n&&!await ask(`${n} of these 7 days already have duties. Replace them with a new roster?`))return;
+  generate(wk);
+};
+$('undoBtn').onclick=()=>{if(!undoStack)return;state.duties=JSON.parse(undoStack);undoStack=null;commit();toast('Undone')};
+$('copyBtn').onclick=async()=>{const t=weekText();try{await navigator.clipboard.writeText(t);toast('Roster copied')}catch(e){const b=$('copyBox');b.hidden=false;b.value=t;b.select();toast('Select and copy the text below')}};
+async function download(filename,data){
+  if(!window.claude?.use){try{const u=URL.createObjectURL(new Blob([data],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}catch(e){}}
+  try{const dl=await window.claude?.use?.('downloads');if(!dl)throw 0;await dl.save({filename,data});}
+  catch(e){try{await navigator.clipboard.writeText(data);toast('Download unavailable – copied instead')}catch(_){toast('Download not available here')}}
+}
+$('csvBtn').onclick=()=>{const days=[...Array(7)].map((_,i)=>add(wk,i));download(`DMO roster ${wk}.csv`,'Date,Day,MO,Holiday\n'+days.map(d=>`${d.split('-').reverse().join('/')},${DOW[P(d).getDay()]},"${name(state.duties[d]).replace(/"/g,'""')}",${isHol(d)?holName(d):''}`).join('\n'))};
+$('bkDl').onclick=()=>download(`DMO roster backup ${TODAY}.json`,JSON.stringify(state,null,1));
+$('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(state));toast('Backup copied')}catch(e){toast('Copy failed')}};
+$('bkFile').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
+$('upFile').onchange=e=>{const f=e.target.files[0];if(f)readFile(f).catch(err=>{$('upPreview').innerHTML='';toast(err?.code==='rate_limited'?'Too many requests – try again shortly':err?.message&&!err.code?err.message:'Could not read that file')})};
+$('upParse').onclick=()=>{const t=$('upText').value;if(!t.trim()){toast('Choose a file or paste text');return}parsed=parseLines(t.split(/\r?\n/));if(!parsed.length)toast('No date + name rows found');rPreview()};
+$('moAdd').onclick=()=>{const n=$('moName').value.trim();if(!n){toast('Enter a name');return}if(matchMo(n)){toast('That name is already in the team');return}
+  state.mos.push({id:uid(),name:n,active:true,joined:$('moJoin').value||'',spec:$('moSpec').value.trim(),phone:$('moPhone').value.trim(),wa:$('moWa').value.trim()});['moName','moJoin','moSpec','moPhone','moWa'].forEach(i=>$(i).value='');commit();toast(n+' added')};
+$('lvAdd').onclick=()=>{const m=$('lvMo').value,f=$('lvFrom').value,t=$('lvTo').value;if(!m||!f){toast('Pick MO and from date');return}if(t&&t<f){toast('"To" is before "From"');return}
+  state.leaves.push({id:uid(),mo:m,from:f,to:t||''});$('lvTo').value='';commit();
+  const hit=Object.keys(state.duties).filter(d=>state.duties[d]===m&&d>=f&&(!t||d<=t)).length;toast(hit?`Leave added – ${hit} duty clash, see Weekly roster`:'Leave added')};
+$('jbBtn').onclick=()=>{const l=state.leaves.find(x=>x.id===$('jbMo').value),d=$('jbDate').value;if(!l||!d){toast('Pick who joined');return}
+  l.to=add(d,-1);if(l.to<l.from)state.leaves=state.leaves.filter(x=>x!==l);commit();toast(name(l.mo)+' marked joined from '+fmt(d))};
+$('swBtn').onclick=()=>{const a=$('swA').value,b=$('swB').value;if(!a||!b||a===b){toast('Pick two different dates');return}
+  const x=state.duties[a],y=state.duties[b];if(!x&&!y){toast('No duties on those dates');return}
+  if(y)state.duties[a]=y;else delete state.duties[a];if(x)state.duties[b]=x;else delete state.duties[b];
+  state.log.unshift({at:Date.now(),t:'swap',txt:`${name(x)} (${fmt(a)}) ⇄ ${name(y)} (${fmt(b)})`});commit();toast('Swapped')};
+$('sbBtn').onclick=()=>{const d=$('sbDate').value,m=$('sbMo').value;if(!d||!m){toast('Pick date and MO');return}
+  const o=state.duties[d];state.duties[d]=m;state.log.unshift({at:Date.now(),t:'sub',txt:`${fmt(d)}: ${name(o)} → ${name(m)}`});commit();toast('Duty changed')};
+['swA','swB','sbDate'].forEach(i=>$(i).onchange=rSwap);
+$('hdAdd').onclick=()=>{const d=$('hdDate').value,n=$('hdName').value.trim()||'Holiday';if(!d){toast('Pick a date');return}state.holidays[d]=n;$('hdName').value='';commit();toast('Holiday marked – regenerate that week to rebalance')};
+$('calM').onclick=()=>{cv='m';rCal()};$('calY').onclick=()=>{cv='y';rCal()};
+$('calPrev').onclick=()=>{if(cv==='m'){cm--;if(cm<0){cm=11;cy--}}else cy--;rCal()};
+$('calNext').onclick=()=>{if(cv==='m'){cm++;if(cm>11){cm=0;cy++}}else cy++;rCal()};
+$('sampleBtn').onclick=async()=>{if(state.mos.length&&!await ask('This adds 7 sample MOs and last week\'s sample duties to your data. Continue?'))return;
+  const names=['Dr. Ananya Mehta','Dr. Rahul Verma','Dr. Sneha Iyer','Dr. Imran Khan','Dr. Priya Nair','Dr. Vikram Rao','Dr. Kavita Joshi'];
+  const specs=['Medical Officer','General Medicine','','Paediatrics','Medical Officer','','Orthopaedics'];
+  const ids=names.map((n,i)=>{let m=matchMo(n);if(!m){m={id:uid(),name:n,active:true,joined:'',spec:specs[i]};state.mos.push(m)}return m.id});
+  for(let i=0;i<7;i++)state.duties[add(TODAY,i-7)]=ids[i];
+  state.leaves.push({id:uid(),mo:ids[2],from:add(TODAY,2),to:add(TODAY,6)});
+  state.holidays[add(TODAY,5)]=state.holidays[add(TODAY,5)]||'Sample holiday';
+  wk=TODAY;commit();location.hash='roster';toast('Sample loaded – press Generate')};
+
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.duty){const d=t.dataset.duty,o=state.duties[d];if(t.value)state.duties[d]=t.value;else delete state.duties[d];state.log.unshift({at:Date.now(),t:'edit',txt:`${fmt(d)}: ${name(o)} → ${name(t.value)}`});commit()}
+  else if(t.dataset.f){const m=mo(t.dataset.id),k=t.dataset.f,v=t.value.trim();if(!m||(k==='name'&&!v))return;m[k]=v;commit('mos');patchMo(m);if(k==='spec')rRoster();toast('Saved')}
+  else if(t.dataset.pi){parsed[+t.dataset.pi].on=t.checked}
+});
+document.addEventListener('click',async e=>{const b=e.target.closest('button,h3[data-mon]');if(!b)return;const ds=b.dataset;
+  if(ds.day){csel=ds.day;const d=P(ds.day);if(cv==='y'){cv='m';cy=d.getFullYear();cm=d.getMonth()}rCal();$('calDetail').scrollIntoView({block:'nearest'})}
+  else if(ds.mon){cv='m';cm=+ds.mon;rCal()}
+  else if(ds.up){const i=+ds.up;[state.mos[i-1],state.mos[i]]=[state.mos[i],state.mos[i-1]];commit()}
+  else if(ds.del){const m=mo(ds.del);const used=Object.values(state.duties).includes(m.id);
+    if(!await ask(`Remove ${m.name} from the rotation?${used?' Past duties stay in the record.':''}`))return;
+    if(used)m.active=false;else state.mos=state.mos.filter(x=>x!==m);commit()}
+  else if(ds.edit){openMo.has(ds.edit)?openMo.delete(ds.edit):openMo.add(ds.edit);rMos();if(openMo.has(ds.edit))document.querySelector(`[data-card="${ds.edit}"] .mf input`)?.focus()}
+  else if(ds.react){mo(ds.react).active=true;commit()}
+  else if(ds.lvdel){state.leaves=state.leaves.filter(l=>l.id!==ds.lvdel);commit()}
+  else if(ds.hdel){delete state.holidays[ds.hdel];commit()}
+  else if(ds.fix){const o=state.duties[ds.fix];state.duties[ds.fix]=ds.to;state.log.unshift({at:Date.now(),t:'sub',txt:`${fmt(ds.fix)}: ${name(o)} → ${name(ds.to)} (unavailable)`});commit()}
+  else if(b.id==='upImport')importParsed();
+  else if(b.id==='cdHolSave'){const v=$('cdHol').value.trim()||'Holiday';state.holidays[csel]=v;commit()}
+  else if(b.id==='cdHolDel'){delete state.holidays[csel];commit()}
+  else if(b.id==='cdNoteSave'){const v=$('cdNote').value.trim();if(v)state.notes[csel]=v;else delete state.notes[csel];commit();toast(v?'Note saved':'Note removed')}
+  else if(b.id==='cdNoteDel'){delete state.notes[csel];commit();toast('Note removed')}
+});
+
+/* ---------- boot ---------- */
+route();renderAll();sync(state.updated?'Saved on this device':'Ready');
+(async()=>{
+  const C=window.claude;if(!C?.use){sync('Saved on this device');$('upFile').accept='.xlsx,.xls';$('upFile').parentElement.firstChild.textContent='Excel file';return}
+  let db;try{db=await C.use('db')}catch(e){}
+  if(!db){sync('Saved on this device only');return}
+  dbRef=db.doc('roster/main');
+  const to=setTimeout(()=>sync('Offline – saved on this device'),10000);
+  dbRef.onSnapshot(s=>{
+    if(!s.exists&&s.metadata?.fromCache)return;
+    clearTimeout(to);dbReady=true;
+    const d=s.exists?s.data():null;
+    if(d&&d.updated>state.updated){try{state=norm(JSON.parse(d.state));saveLocal();renderAll()}catch(e){}}
+    else if(state.updated&&(!d||d.updated<state.updated))push();
+    sync('Synced · shared with team');
+  },()=>{clearTimeout(to);sync('Saved on this device only')});
+})();
+}
+</script>
+</body>
+</html>
